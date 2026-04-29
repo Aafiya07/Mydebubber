@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Java Debugger</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+        .header {
+            position: sticky;
+            top: 0;
+            background: white;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .user-input {
+            width: 220px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5f5;
+            outline: none;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        /* MAIN */
+        .container {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        /* EDITOR */
+        .editor-box {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        textarea {
+            width: 100%;
+            height: 320px;
+            background: #f8fafc;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
+            outline: none;
+            font-family: "Fira Code", monospace;
+            font-size: 14px;
+            padding: 15px;
+            border-radius: 10px;
+            resize: none;
+        }
+
+        textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        /* BUTTONS */
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .run-btn {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
+        }
+
+        .run-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .summary-btn {
+            background: #7c3aed;
+            color: white;
+        }
+
+        .summary-btn:hover {
+            background: #6d28d9;
+        }
+
+        /* OUTPUT */
+        .box {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .success {
+            background: #ecfdf5;
+            border: 1px solid #86efac;
+        }
+
+        .error {
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+        }
+
+        pre {
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            color: #16a34a;
+        }
+
+        .label {
+            font-weight: bold;
+            margin-top: 10px;
+            color: #64748b;
+        }
+
+        /* LOADER */
+        .loader {
+            display: none;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .loader span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin: 0 3px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: bounce 1.2s infinite ease-in-out;
+        }
+
+        .loader span:nth-child(2) { animation-delay: 0.2s; }
+        .loader span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    <div class="title">MY DUBEGGER</div>
+    <input type="text" id="username" class="user-input" placeholder="Username">
+</div>
+
+<div class="container">
+
+    <div class="editor-box">
+        <textarea id="code" placeholder="Write your Java code here..."></textarea>
+
+        <div class="buttons">
+            <button class="run-btn" onclick="runCode()">▶ Run Code</button>
+            <button class="summary-btn" onclick="goSummary()">Summary</button>
+        </div>
+
+        <div class="loader" id="loader">
+            <span></span><span></span><span></span>
+        </div>
+    </div>
+
+    <div id="outputBox" class="box success">
+        <h3>Output</h3>
+        <pre id="output"></pre>
+    </div>
+
+    <div id="errorBox" class="box error">
+        <h3>Error</h3>
+        <p id="errorType"></p>
+
+        <div class="label">Explanation:</div>
+        <p id="explanation"></p>
+
+        <div class="label">Suggestion:</div>
+        <p id="suggestion"></p>
+    </div>
+
+</div>
+
+<script>
+
+    window.onload = function () {
+        const savedUser = localStorage.getItem("username");
+        if (savedUser) {
+            document.getElementById("username").value = savedUser;
+        }
+    };
+
+    function runCode() {
+
+        const code = document.getElementById("code").value;
+        const username = document.getElementById("username").value;
+
+        if (!username) {
+            alert("Enter username!");
+            return;
+        }
+
+        localStorage.setItem("username", username);
+
+        document.getElementById("loader").style.display = "block";
+
+        fetch("http://localhost:8080/api/code/compile-only", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ code, username })
+        })
+        .then(res => res.json())
+        .then(data => {
+
+            document.getElementById("loader").style.display = "none";
+
+            document.getElementById("outputBox").style.display = "none";
+            document.getElementById("errorBox").style.display = "none";
+
+            if (data.errorType === "NONE") {
+
+                document.getElementById("outputBox").style.display = "block";
+                document.getElementById("output").innerText =
+                    data.output || "No Output";
+
+            } else {
+
+                document.getElementById("errorBox").style.display = "block";
+
+                document.getElementById("errorType").innerText =
+                    data.errorType || "";
+
+                document.getElementById("explanation").innerText =
+                    data.explanation || "";
+
+                document.getElementById("suggestion").innerText =
+                    data.suggestion || "No suggestion available";
+            }
+        })
+        .catch(err => {
+            document.getElementById("loader").style.display = "none";
+            alert("Server error. Check backend.");
+            console.error(err);
+        });
+    }
+
+    function goSummary(){
+        const username = document.getElementById("username").value;
+
+        if (!username) {
+            alert("Enter username!");
+            return;
+        }
+
+        localStorage.setItem("username", username);
+        window.location.href = "summary.html";
+    }
+
+</script>
+
+</body>
+</html>

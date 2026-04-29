@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Summary</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f8fafc;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    button {
+      margin: 20px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #2563eb;
+    }
+
+    .card {
+        background: white;
+        margin: 20px;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .highlight {
+        color: #16a34a;
+        font-weight: bold;
+    }
+
+    ul {
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 5px;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<h1>📊 User Summary</h1>
+
+<button onclick="window.location.href='index.html'">⬅ Back</button>
+
+<div class="card">
+  <h3>Most Frequent Error</h3>
+  <p id="mostError" class="highlight"></p>
+</div>
+
+<div class="card">
+  <h3>Final Suggestion</h3>
+  <p id="finalSuggestion"></p>
+</div>
+
+<div class="card">
+  <h3>Error Breakdown</h3>
+  <ul id="errorStats"></ul>
+</div>
+
+<script>
+
+  const username = localStorage.getItem("username");
+
+  if (!username) {
+      alert("Enter username first!");
+      window.location.href = "index.html";
+  }
+
+  fetch("http://localhost:8080/api/history/summary/" + username)
+  .then(res => res.json())
+  .then(data => {
+
+      document.getElementById("mostError").innerText =
+          data.mostFrequentError || "NONE";
+
+      document.getElementById("finalSuggestion").innerText =
+          data.finalSuggestion || "No suggestion";
+
+      let list = document.getElementById("errorStats");
+      list.innerHTML = "";
+
+      for (let key in data.errorStats) {
+          let li = document.createElement("li");
+          li.innerText = key + " : " + data.errorStats[key];
+          list.appendChild(li);
+      }
+
+  });
+
+</script>
+
+</body>
+</html>
